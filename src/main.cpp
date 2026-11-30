@@ -8,28 +8,33 @@ cmake --build build && ./build/battle   # chain them so it only runs if the comp
 #include <iostream>
 #include <string>
 #include <algorithm>
+#include <cmath>
 
 class Fighter
 {
   // declarations
 public:
-  Fighter(std::string name, int maxHp, int attack);
+  Fighter(std::string name, int maxHp, int attack, int defense);
   bool isAlive() const;               // const = "this doesn't change the fighter"
   const std::string &getName() const; // hands back a read only reference instead of copying the string every call
   int getHp() const;
-  void takeDamage(int damage);
+  void takeDamage(int rawDamage);
   void attack(Fighter &target) const;
+  bool heal();
+  void block();
 
 private:
   std::string m_name;
   int m_hp;
   int m_maxHp;
   int m_attack;
+  int m_defense;
+  bool m_isBlocking{false};
 };
 
 // Fighter definitions
-Fighter::Fighter(std::string name, int maxHp, int attack)
-    : m_name{name}, m_hp{maxHp}, m_maxHp{maxHp}, m_attack{attack} {}
+Fighter::Fighter(std::string name, int maxHp, int attack, int defense)
+    : m_name{name}, m_hp{maxHp}, m_maxHp{maxHp}, m_attack{attack}, m_defense{defense} {}
 
 bool Fighter::isAlive() const
 {
@@ -46,14 +51,35 @@ int Fighter::getHp() const
   return m_hp;
 }
 
-void Fighter::takeDamage(int damage)
+void Fighter::takeDamage(int rawDamage)
 {
-  m_hp = std::max(0, m_hp - damage);
+  double reduced = rawDamage * 100.0 / (100.0 + m_defense); // 60 def takes 62.5% of hit
+  int damage = static_cast<int>(std::round(reduced));       // damage is a whole number
+  damage = std::max(1, damage);                             // make sure damage is at least 1 point
+  m_hp = std::max(0, m_hp - damage);                        // finally, calculate health with damage taken
 }
 
 void Fighter::attack(Fighter &target) const
 {
   target.takeDamage(m_attack);
+}
+
+bool Fighter::heal()
+{
+  if (m_hp < m_maxHp)
+  {
+    m_hp = std::min(m_hp + 10, m_maxHp);
+    return true;
+  }
+  else
+  {
+    return false;
+  }
+}
+
+void Fighter::block()
+{
+  m_isBlocking = true;
 }
 
 void takeTurn(const Fighter &attacker, Fighter &defender)
@@ -67,8 +93,8 @@ int main()
 {
   std::cout << "\nBattle begins!\n\n";
 
-  Fighter zhaoYun{"Zhao Yun", 100, 15};
-  Fighter xiahouDun{"Xiahou Dun", 100, 15};
+  Fighter zhaoYun{"Zhao Yun", 100, 50, 50};
+  Fighter xiahouDun{"Xiahou Dun", 100, 40, 60};
 
   int currentRound{1};
 
