@@ -9,6 +9,7 @@ cmake --build build && ./build/battle   # chain them so it only runs if the comp
 #include <string>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 class Fighter
 {
@@ -54,9 +55,16 @@ int Fighter::getHp() const
 void Fighter::takeDamage(int rawDamage)
 {
   double reduced = rawDamage * 100.0 / (100.0 + m_defense); // 60 def takes 62.5% of hit
-  int damage = static_cast<int>(std::round(reduced));       // damage is a whole number
-  damage = std::max(1, damage);                             // make sure damage is at least 1 point
-  m_hp = std::max(0, m_hp - damage);                        // finally, calculate health with damage taken
+
+  if (m_isBlocking)
+  {
+    reduced /= 2.0;
+    m_isBlocking = false;
+  }
+
+  int damage = static_cast<int>(std::round(reduced)); // damage is a whole number
+  damage = std::max(1, damage);                       // make sure damage is at least 1 point
+  m_hp = std::max(0, m_hp - damage);                  // finally, calculate health with damage taken
 }
 
 void Fighter::attack(Fighter &target) const
@@ -89,6 +97,61 @@ void takeTurn(const Fighter &attacker, Fighter &defender)
   std::cout << defender.getName() << " hp: " << defender.getHp() << "\n\n";
 }
 
+int getPlayerChoice()
+{
+  while (true)
+  {
+    std::cout << "Your move:\n 1) Attack\n 2) Block\n 3) Heal\n> ";
+    int choice{};
+    std::cin >> choice;
+
+    if (std::cin.fail()) // user inputs non number
+    {
+      std::cin.clear();                                                   // reset the error state
+      std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); // throw away the bad input
+      std::cout << "Please enter a number.\n";
+      continue; // ask again
+    }
+
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); // clear leftover input after number, no limit on how many characters to skip.
+    if (choice >= 1 && choice <= 3)
+      return choice;
+
+    std::cout << "Pick 1, 2, or 3.\n";
+  }
+}
+
+void playerTurn(Fighter &player, Fighter &enemy)
+{
+  int choice = getPlayerChoice();
+
+  switch (choice)
+  {
+  case 1:
+    takeTurn(player, enemy);
+    break;
+
+  case 2:
+    player.block();
+    std::cout << player.getName() << " stands guard!\n";
+    break;
+
+  case 3:
+    if (player.heal())
+    {
+      std::cout << player.getName() << " heals! hp: " << player.getHp() << '\n';
+    }
+    else
+    {
+      std::cout << player.getName() << " is already at full health!\n";
+    }
+    break;
+
+  default:
+    break;
+  }
+}
+
 int main()
 {
   std::cout << "\nBattle begins!\n\n";
@@ -102,8 +165,9 @@ int main()
   while (zhaoYun.isAlive() && xiahouDun.isAlive())
   {
 
-    std::cout << "Round " << currentRound << "!\n\n";
-    takeTurn(zhaoYun, xiahouDun);
+    std::cout << "Round " << currentRound << "!\n";
+    std::cout << zhaoYun.getName() << ": " << zhaoYun.getHp() << " hp | " << xiahouDun.getName() << ": " << xiahouDun.getHp() << " hp | \n";
+    playerTurn(zhaoYun, xiahouDun);
     if (xiahouDun.isAlive())
     {
       takeTurn(xiahouDun, zhaoYun);
