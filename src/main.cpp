@@ -34,6 +34,7 @@ namespace Random
 struct AttackResult
 {
   bool hit{};
+  bool blocked{};
   bool crit{};
   int damage{};
 };
@@ -43,13 +44,16 @@ class Fighter
   // declarations
 public:
   Fighter(std::string name, int maxHp, int attack, int defense);
+  void startTurn();
   bool isAlive() const;               // const = "this doesn't change the fighter"
   const std::string &getName() const; // hands back a read only reference instead of copying the string every call
   int getHp() const;
+  bool isBlocking() const;
   int takeDamage(int rawDamage);
   AttackResult attack(Fighter &target) const;
   bool heal();
   bool block();
+  void resetBlockStreak();
 
 private:
   std::string m_name;
@@ -67,6 +71,11 @@ private:
 Fighter::Fighter(std::string name, int maxHp, int attack, int defense)
     : m_name{name}, m_hp{maxHp}, m_maxHp{maxHp}, m_attack{attack}, m_defense{defense} {}
 
+void Fighter::startTurn()
+{
+  m_isBlocking = false;
+}
+
 bool Fighter::isAlive() const
 {
   return m_hp > 0;
@@ -82,15 +91,20 @@ int Fighter::getHp() const
   return m_hp;
 }
 
+bool Fighter::isBlocking() const
+{
+  return m_isBlocking;
+}
+
 int Fighter::takeDamage(int rawDamage)
 {
-  double reduced = rawDamage * 100.0 / (100.0 + m_defense); // 60 def takes 62.5% of hit
-
   if (m_isBlocking)
   {
-    reduced = 0;
     m_isBlocking = false;
+    return 0;
   }
+
+  double reduced = rawDamage * 100.0 / (100.0 + m_defense); // 60 def takes 62.5% of hit
 
   int damage = static_cast<int>(std::round(reduced)); // damage is a whole number
   damage = std::max(1, damage);                       // make sure damage is at least 1 point
@@ -103,7 +117,9 @@ AttackResult Fighter::attack(Fighter &target) const
 {
   AttackResult result{};
 
-  // see if attack hits. If so, attack misses, return early
+  result.blocked = target.isBlocking();
+
+  // Roll to hit; on a miss, return early
   if (!Random::chance(m_accuracy))
     return result;
 
@@ -115,7 +131,6 @@ AttackResult Fighter::attack(Fighter &target) const
   int rawDamage = m_attack * variance / 100;
 
   // Roll for a crit
-  // int critNum{Random::get(0, 100)};
   if (Random::chance(m_critChance))
   {
     result.crit = true;
@@ -142,15 +157,20 @@ bool Fighter::heal()
 
 bool Fighter::block()
 {
-  if (Random::chance(static_cast<int>(std::round((100 / m_blockStreak + 1) * 100))))
+  if (Random::chance(100 / (m_blockStreak + 1)))
   {
     m_isBlocking = true;
     m_blockStreak += 1;
     return true;
-  };
+  }
 
   m_blockStreak = 0;
   return false;
+}
+
+void Fighter::resetBlockStreak()
+{
+  m_blockStreak = 0;
 }
 
 void takeTurn(const Fighter &attacker, Fighter &defender)
@@ -159,6 +179,10 @@ void takeTurn(const Fighter &attacker, Fighter &defender)
   if (!result.hit)
   {
     std::cout << attacker.getName() << " attacks... and misses!\n";
+  }
+  else if (result.blocked)
+  {
+    std::cout << defender.getName() << " blocks " << attacker.getName() << "'s attack!\n";
   }
   else if (result.crit)
   {
@@ -196,19 +220,26 @@ int getPlayerChoice()
 
 void playerTurn(Fighter &player, Fighter &enemy)
 {
+  player.startTurn();
   int choice = getPlayerChoice();
 
   switch (choice)
   {
   case 1:
     takeTurn(player, enemy);
+    player.resetBlockStreak();
     break;
 
   case 2:
-    player.block();
-    std::cout << player.getName() << " stands guard!\n";
+    if (player.block())
+    {
+      std::cout << player.getName() << " stands guard!\n";
+    }
+    else
+    {
+      std::cout << player.getName() << " tries to block... but stumbles!\n";
+    }
     break;
-
   case 3:
     if (player.heal())
     {
@@ -218,6 +249,7 @@ void playerTurn(Fighter &player, Fighter &enemy)
     {
       std::cout << player.getName() << " is already at full health!\n";
     }
+    player.resetBlockStreak();
     break;
 
   default:
@@ -239,7 +271,7 @@ int main()
   {
 
     std::cout << "Round " << currentRound << "!\n";
-    std::cout << zhaoYun.getName() << ": " << zhaoYun.getHp() << " hp | " << xiahouDun.getName() << ": " << xiahouDun.getHp() << " hp | \n";
+    std::cout << zhaoYun.getName() << ": " << zhaoYun.getHp() << " hp | " << xiahouDun.getName() << ": " << xiahouDun.getHp() << " hp\n";
     playerTurn(zhaoYun, xiahouDun);
     if (xiahouDun.isAlive())
     {
