@@ -10,6 +10,33 @@ cmake --build build && ./build/battle   # chain them so it only runs if the comp
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <random>
+
+namespace Random
+{
+  // One engine for the whole program, seeded once from the system's randomness
+  std::mt19937 engine{std::random_device{}()};
+
+  // Random int from min to max, inclusive
+  int get(int min, int max)
+  {
+    std::uniform_int_distribution dist{min, max};
+    return dist(engine);
+  }
+
+  // returns true `percent`% of the time, e.g. chance(25) is true 1 in 4 calls
+  bool chance(int percent)
+  {
+    return get(1, 100) <= percent;
+  }
+}
+
+struct AttackResult
+{
+  bool hit{};
+  bool crit{};
+  int damage{};
+};
 
 class Fighter
 {
@@ -19,10 +46,10 @@ public:
   bool isAlive() const;               // const = "this doesn't change the fighter"
   const std::string &getName() const; // hands back a read only reference instead of copying the string every call
   int getHp() const;
-  void takeDamage(int rawDamage);
-  void attack(Fighter &target) const;
+  int takeDamage(int rawDamage);
+  AttackResult attack(Fighter &target) const;
   bool heal();
-  void block();
+  bool block();
 
 private:
   std::string m_name;
@@ -31,6 +58,9 @@ private:
   int m_attack;
   int m_defense;
   bool m_isBlocking{false};
+  int m_accuracy{90};
+  int m_critChance{10};
+  int m_blockStreak{0};
 };
 
 // Fighter definitions
@@ -52,24 +82,49 @@ int Fighter::getHp() const
   return m_hp;
 }
 
-void Fighter::takeDamage(int rawDamage)
+int Fighter::takeDamage(int rawDamage)
 {
   double reduced = rawDamage * 100.0 / (100.0 + m_defense); // 60 def takes 62.5% of hit
 
   if (m_isBlocking)
   {
-    reduced /= 2.0;
+    reduced = 0;
     m_isBlocking = false;
   }
 
   int damage = static_cast<int>(std::round(reduced)); // damage is a whole number
   damage = std::max(1, damage);                       // make sure damage is at least 1 point
   m_hp = std::max(0, m_hp - damage);                  // finally, calculate health with damage taken
+
+  return damage;
 }
 
-void Fighter::attack(Fighter &target) const
+AttackResult Fighter::attack(Fighter &target) const
 {
-  target.takeDamage(m_attack);
+  AttackResult result{};
+
+  // see if attack hits. If so, attack misses, return early
+  if (!Random::chance(m_accuracy))
+    return result;
+
+  // declare a hit
+  result.hit = true;
+
+  // get damage value
+  int variance = Random::get(85, 115); // 85% to 115%
+  int rawDamage = m_attack * variance / 100;
+
+  // Roll for a crit
+  // int critNum{Random::get(0, 100)};
+  if (Random::chance(m_critChance))
+  {
+    result.crit = true;
+    rawDamage = static_cast<int>(std::round(rawDamage * 1.5)); // crit damage added to rawdamage
+  }
+
+  result.damage = target.takeDamage(rawDamage); // update damage and target takes damage
+
+  return result;
 }
 
 bool Fighter::heal()
@@ -85,16 +140,34 @@ bool Fighter::heal()
   }
 }
 
-void Fighter::block()
+bool Fighter::block()
 {
-  m_isBlocking = true;
+  if (Random::chance(static_cast<int>(std::round((100 / m_blockStreak + 1) * 100))))
+  {
+    m_isBlocking = true;
+    m_blockStreak += 1;
+    return true;
+  };
+
+  m_blockStreak = 0;
+  return false;
 }
 
 void takeTurn(const Fighter &attacker, Fighter &defender)
 {
-  attacker.attack(defender);
-  std::cout << attacker.getName() << " attacks " << defender.getName() << "!\n";
-  std::cout << defender.getName() << " hp: " << defender.getHp() << "\n\n";
+  AttackResult result = attacker.attack(defender);
+  if (!result.hit)
+  {
+    std::cout << attacker.getName() << " attacks... and misses!\n";
+  }
+  else if (result.crit)
+  {
+    std::cout << "CRITICAL HIT! " << attacker.getName() << " hits " << defender.getName() << " for " << result.damage << " damage!\n";
+  }
+  else
+  {
+    std::cout << attacker.getName() << " hits " << defender.getName() << " for " << result.damage << " damage\n";
+  }
 }
 
 int getPlayerChoice()
