@@ -1,4 +1,5 @@
 #include "Battle.h"
+#include "Display.h"
 #include <iostream>
 #include <limits>
 
@@ -7,27 +8,31 @@ void takeTurn(const Fighter &attacker, Fighter &defender)
   AttackResult result = attacker.attack(defender);
   if (!result.hit) // if miss
   {
-    std::cout << attacker.getName() << " attacks... and misses!\n";
+    std::cout << '\n'
+              << attacker.getName() << " attacks... and misses!\n";
   }
   else if (result.blocked) // if block
   {
-    std::cout << defender.getName() << " blocks " << attacker.getName() << "'s attack!\n";
+    std::cout << '\n'
+              << defender.getName() << " blocks " << attacker.getName() << "'s attack!\n";
   }
   else if (result.crit) // if crit
   {
-    std::cout << "CRITICAL HIT! " << attacker.getName() << " hits " << defender.getName() << " for " << result.damage << " damage!\n";
+    std::cout << '\n'
+              << "CRITICAL HIT! " << attacker.getName() << " hits " << defender.getName() << " for " << result.damage << " damage!\n";
   }
   else // regular hit
   {
-    std::cout << attacker.getName() << " hits " << defender.getName() << " for " << result.damage << " damage\n";
+    std::cout << '\n'
+              << attacker.getName() << " hits " << defender.getName() << " for " << result.damage << " damage\n";
   }
 }
 
-int getPlayerChoice()
+int getPlayerChoice(const Fighter &player)
 {
   while (true)
   {
-    std::cout << "Your move:\n 1) Attack\n 2) Block\n 3) Heal\n> ";
+    Display::printMenu(player);
     int choice{};
     std::cin >> choice;
 
@@ -50,7 +55,7 @@ int getPlayerChoice()
 void playerTurn(Fighter &player, Fighter &enemy)
 {
   player.startTurn();
-  int choice = getPlayerChoice();
+  int choice = getPlayerChoice(player);
 
   switch (choice)
   {

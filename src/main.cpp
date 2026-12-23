@@ -8,10 +8,11 @@ cmake --build build && ./build/battle   # chain them so it only runs if the comp
 #include <iostream>
 #include "Fighter.h"
 #include "Battle.h"
+#include "Display.h"
 
 int main()
 {
-  std::cout << "\nBattle begins!\n\n";
+  std::cout << "\nBattle begins!\n";
 
   Fighter zhaoYun{"Zhao Yun", 100, 50, 50};
   Fighter xiahouDun{"Xiahou Dun", 100, 40, 60};
@@ -22,8 +23,8 @@ int main()
   while (zhaoYun.isAlive() && xiahouDun.isAlive())
   {
 
-    std::cout << "Round " << currentRound << "!\n";
-    std::cout << zhaoYun.getName() << ": " << zhaoYun.getHp() << " hp | " << xiahouDun.getName() << ": " << xiahouDun.getHp() << " hp\n";
+    Display::printStatus(currentRound, zhaoYun, xiahouDun);
+
     playerTurn(zhaoYun, xiahouDun);
     if (xiahouDun.isAlive())
     {

@@ -4,7 +4,7 @@
 #include "Fighter.h"
 
 void takeTurn(const Fighter &attacker, Fighter &defender);
-int getPlayerChoice();
+int getPlayerChoice(const Fighter &player);
 void playerTurn(Fighter &player, Fighter &enemy);
 
 #endif

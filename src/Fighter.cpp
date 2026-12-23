@@ -26,6 +26,36 @@ int Fighter::getHp() const
   return m_hp;
 }
 
+int Fighter::getMaxHp() const
+{
+  return m_maxHp;
+}
+
+int Fighter::getHealAmount() const
+{
+  return m_healAmount;
+}
+
+int Fighter::getAccuracy() const
+{
+  return m_accuracy;
+}
+
+int Fighter::getCritChance() const
+{
+  return m_critChance;
+}
+
+int Fighter::getMinDamage() const
+{
+  return m_attack * k_minVariance / 100;
+}
+
+int Fighter::getMaxDamage() const
+{
+  return m_attack * k_maxVariance / 100;
+}
+
 bool Fighter::isBlocking() const
 {
   return m_isBlocking;
@@ -54,18 +84,14 @@ AttackResult Fighter::attack(Fighter &target) const
 
   result.blocked = target.isBlocking();
 
-  // Roll to hit; on a miss, return early
   if (!Random::chance(m_accuracy))
     return result;
 
-  // declare a hit
   result.hit = true;
 
-  // get damage value
-  int variance = Random::get(85, 115); // 85% to 115%
+  int variance = Random::get(k_minVariance, k_maxVariance); // 85% to 115%
   int rawDamage = m_attack * variance / 100;
 
-  // Roll for a crit
   if (Random::chance(m_critChance))
   {
     result.crit = true;
@@ -81,7 +107,7 @@ bool Fighter::heal()
 {
   if (m_hp < m_maxHp)
   {
-    m_hp = std::min(m_hp + 10, m_maxHp);
+    m_hp = std::min(m_hp + getHealAmount(), m_maxHp);
     return true;
   }
   else
@@ -90,9 +116,14 @@ bool Fighter::heal()
   }
 }
 
+int Fighter::getBlockChance() const
+{
+  return 100 / (m_blockStreak + 1);
+}
+
 bool Fighter::block()
 {
-  if (Random::chance(100 / (m_blockStreak + 1)))
+  if (Random::chance(getBlockChance()))
   {
     m_isBlocking = true;
     m_blockStreak += 1;
