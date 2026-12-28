@@ -41,7 +41,7 @@ private:
   int m_maxHp;
   int m_attack;
   int m_defense;
-  int m_healAmount{10};
+  int m_healAmount{25};
   bool m_isBlocking{false};
   int m_accuracy{90};
   int m_critChance{10};

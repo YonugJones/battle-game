@@ -3,8 +3,14 @@
 
 #include "Fighter.h"
 
-void takeTurn(const Fighter &attacker, Fighter &defender);
-int getPlayerChoice(const Fighter &player);
+enum class Action
+{
+  Attack,
+  Block,
+  Heal,
+};
+
 void playerTurn(Fighter &player, Fighter &enemy);
+void enemyTurn(Fighter &enemy, Fighter &player);
 
 #endif

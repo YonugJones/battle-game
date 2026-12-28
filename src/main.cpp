@@ -28,7 +28,7 @@ int main()
     playerTurn(zhaoYun, xiahouDun);
     if (xiahouDun.isAlive())
     {
-      takeTurn(xiahouDun, zhaoYun);
+      enemyTurn(xiahouDun, zhaoYun);
     }
 
     currentRound++;
