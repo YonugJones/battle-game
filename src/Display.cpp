@@ -39,6 +39,7 @@ void Display::printStatus(int round, const Fighter &player, const Fighter &enemy
 
 void Display::printMenu(const Fighter &player)
 {
+  std::cout << '\n';
   std::cout << std::left;
   std::cout << std::setw(12)
             << "1) Attack "
@@ -57,6 +58,22 @@ void Display::printMenu(const Fighter &player)
             << "3) Heal"
             << "+"
             << player.getHealAmount()
-            << " hp\n";
+            << " hp\n\n";
+  std::cout << std::setw(12)
+            << "4) View stats\n";
   std::cout << "\n> ";
+}
+
+void Display::printStats(const Fighter &player)
+{
+  std::cout << '\n';
+  std::cout << std::left;
+  std::cout << std::setw(12)
+            << "Attack: "
+            << player.getAttack()
+            << '\n'
+            << std::setw(12)
+            << "Defense: "
+            << player.getDefense()
+            << '\n';
 }

@@ -20,6 +20,8 @@ public:
   const std::string &getName() const; // hands back a read only reference instead of copying the string every call
   int getHp() const;
   int getMaxHp() const;
+  int getAttack() const;
+  int getDefense() const;
   int getHealAmount() const;
   int getAccuracy() const;
   int getCritChance() const;

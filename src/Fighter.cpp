@@ -31,6 +31,16 @@ int Fighter::getMaxHp() const
   return m_maxHp;
 }
 
+int Fighter::getAttack() const
+{
+  return m_attack;
+}
+
+int Fighter::getDefense() const
+{
+  return m_defense;
+}
+
 int Fighter::getHealAmount() const
 {
   return m_healAmount;

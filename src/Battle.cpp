@@ -2,6 +2,7 @@
 #include "Display.h"
 #include <iostream>
 #include <limits>
+#include <cstdlib>
 
 void takeTurn(const Fighter &attacker, Fighter &defender)
 {
@@ -38,6 +39,12 @@ int getPlayerChoice(const Fighter &player)
 
     if (std::cin.fail()) // user inputs non number
     {
+      if (std::cin.eof()) // input stream closed (Ctrl+D), so nothing more will ever come
+      {
+        std::cout << "\nInput closed. Exiting.\n";
+        std::exit(0);
+      }
+
       std::cin.clear();                                                   // reset the error state
       std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n'); // throw away the bad input
       std::cout << "Please enter a number.\n";
@@ -48,7 +55,13 @@ int getPlayerChoice(const Fighter &player)
     if (choice >= 1 && choice <= 3)
       return choice;
 
-    std::cout << "Pick 1, 2, or 3.\n";
+    if (choice == 4)
+    {
+      Display::printStats(player);
+      continue;
+    }
+
+    std::cout << "Pick 1, 2, 3, or 4\n";
   }
 }
 

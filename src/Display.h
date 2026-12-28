@@ -9,6 +9,7 @@ namespace Display
   std::string hpBar(const Fighter &fighter);
   void printStatus(int round, const Fighter &player, const Fighter &enemy);
   void printMenu(const Fighter &player);
+  void printStats(const Fighter &player);
 }
 
 #endif
